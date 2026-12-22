@@ -2,6 +2,7 @@
 layout: page
 title: Reliable Data Transfer Protocol
 permalink: /projects/reliable-udp/
+published: false
 ---
 
 **Stack:** C++17, UDP, Winsock2

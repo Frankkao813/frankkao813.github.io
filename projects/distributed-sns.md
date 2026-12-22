@@ -2,6 +2,7 @@
 layout: page
 title: Distributed Social Network Service
 permalink: /projects/distributed-sns/
+published: false
 ---
 
 ## Overview
@@ -45,4 +46,4 @@ understanding of distributed systems.]
 
 ## Repository
 
-[View the source code on GitHub](YOUR_REPOSITORY_URL)
+[View the source code on GitHub](https://github.com/Frankkao813/CSCE662_DPS)
