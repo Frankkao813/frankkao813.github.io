@@ -2,7 +2,7 @@
 
 - type: github
   icon: "fab fa-github"
-  url: 
+  url: "https://github.com/Frankkao813"
 
 # - type: twitter
 #   icon: "fa-brands fa-x-twitter"
@@ -10,11 +10,12 @@
 - type: email
   icon: "fas fa-envelope"
   noblank: true # open link in current tab
+  url: "mailto:franklinkao813@gmail.com"
 
-- type: rss
-  icon: "fas fa-rss"
-  noblank: true
-# Uncomment and complete the url below to enable more contact options
+# - type: rss
+#   icon: "fas fa-rss"
+#   noblank: true
+# # Uncomment and complete the url below to enable more contact options
 #
 # - type: mastodon
 #   icon: 'fab fa-mastodon'   # icons powered by <https://fontawesome.com/>
