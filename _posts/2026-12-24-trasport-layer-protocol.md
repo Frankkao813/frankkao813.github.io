@@ -1,5 +1,5 @@
 ---
-title: "Computer Networking: Tranport Layer Protocols"
+title: "Computer Networking: Transport Layer Protocol (I)"
 date: 2026-12-24 00:00:00 +0800
 categories: [Engineering, Computer Networking]
 tags: [transport-layer, tcp, udp, quic, reliable-data-transfer, network-protocols]
@@ -23,23 +23,23 @@ Not all transport-layer protocols support these services. For example, UDP provi
 ## Multiplexing and Demultiplexing
 
 ### Connectionless Demultiplexing (UDP)
-A UDP socket usually identifies the incoming datagrams using 2 tuples: (destination IP address, destination IP port)
+In connectionless demultiplexing, incoming UDP datagrams are typically directed to a socket based on a 2-tuple containing the destination IP address and destination port number. Datagrams from different source IP addresses or source ports may therefore be delivered to the same UDP socket.
 
-![alt text](../assets/img/connectionless-demultiplexing.png)
+![alt text](../assets/img/connectionless-demultiplexing.png){: w="500"}
 
 ### Connection-Oriented Demultiplexing (TCP)
-The TCP socket is identified by 4-tuple. (source IP address, Source Port number, Destination IP address, and Destination Port Number)
+An established TCP connection is identified by a 4-tuple consisting of the source IP address, source port number, destination IP address, and destination port number. This allows a server to maintain multiple simultaneous connections through the same local port.
 
-![alt text](../assets/img/connection-oriented-demultiplex.png)
+![alt text](../assets/img/connection-oriented-demultiplex.png){: w="500"}
 
 ## Common Transport Layer Services
 
 ### User Datagram Protocol (UDP)
-UDP was first standardized in 1980 and is characterized by its simple design and minimal overhead. It has several features
-- Best Effort service: this means that the UDP segments might be loss or corrputed, or it might arrive out of order
-- Connecitonless: There is no handshake happening betweent the UDP sender and receiver. Also, each segments is handled independently from others.
+UDP was standardized in 1980 and is characterized by its simple design and minimal overhead. Its key feature include:
+- Best Effort service: UDP does not guarantee packet delivery, ordering, or protection against duplication.
+- Connecitonless communication: No transport-layer handshake is required between the sender and receiver. Each datagram is handled independently.
 
-The reasons of using UDP is that they want achieve the low latency in exchange of the properties that TCP usually has. THe application is usually for real time activities like multimedia streaming and online gaming. THe protocols that utilizes UDP include DNS, DHCP, SNMP, etc.
+UDP is commonly used by applications that prioritize low latency or require greater control over their transport behavior. Examples include real-time multimedia streaming and online gaming. Protocols that commonly use UDP include DNS, DHCP, and SNMP.
 
 The UDP segment format looks like below
 
@@ -64,45 +64,53 @@ $$
 (x \oplus \text{0xFFFF}) + x = \text{0xFFFF}
 $$
 
-The $\oplus$ part flips every bit, so adding the original number is always 0xffff
+The XOR operation flips every bit of the original 16-bit value. Therefore, adding a number to its one's complement always produces a value consisting entirely of ones.
 
+
+#### Creating UDP Socket
+The following example demonstrates how to create and use a UDP socket using the Windows Sockets API (Winsock). The workflow consists of the following steps:
+- Socket creation: The socket() function creates a socket with three parameters: AF_INET specifies the IPv4 address family, SOCK_DGRAM specifies a datagram-oriented socket, and IPPROTO_UDP specifies UDP as the transport protocol.
+- Local endpoint configuration: Initializes a sockaddr_in structure containing the local IPv4 address and port number.
+- Socket binding: The bind() function associates the socket with the specified local endpoint. Explicit binding is optional for a UDP client, as the operating system can automatically assign a local endpoint.
+- Remote endpoint configuration: Specifies the destination IP address and port number.
+- Sending datagrams: The sendto() function submits a UDP datagram for transmission to the specified remote endpoint.
+- Receiving datagrams: The recvfrom() function retrieves a datagram from the socket's receive buffer and stores the sender's IP address and port number in the corresponding address structure.
 
 ```cpp
+// Create a UDP socket.
+SOCKET sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 
-#include <cstdint>
-#include <cstddef>
+// Configure the local endpoint.
+sockaddr_in local{};
+local.sin_family = AF_INET;
+local.sin_addr.s_addr = INADDR_ANY;
+local.sin_port = htons(0);
 
-uint16_t checksum(const uint8_t* buf, size_t len)
-{
-    uint32_t sum = 0;
+// Bind to an automatically assigned local port.
+bind(sock, (sockaddr*)&local, sizeof(local));
 
-    // Add all 16-bit words
-    while (len >= 2) {
-        uint16_t word = (uint16_t(buf[0]) << 8) | buf[1];
+// Configure the remote endpoint.
+sockaddr_in remote{};
+remote.sin_family = AF_INET;
+remote.sin_addr.s_addr = inet_addr("127.0.0.1");
+remote.sin_port = htons(8080);
 
-        sum += word;
-        buf += 2;
-        len -= 2;
+// Send a datagram.
+const char* message = "Hello";
+sendto(sock, message, 5, 0,
+       (sockaddr*)&remote, sizeof(remote));
 
-        // Wrap the overflow carry
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    }
+// Receive a datagram.
+char buffer[1024];
+sockaddr_in sender{};
+int senderLen = sizeof(sender);
 
-    // Pad the remaining byte with zeros if necessary
-    if (len == 1) {
-        sum += uint16_t(buf[0]) << 8;
-    }
+int received = recvfrom(sock, buffer, sizeof(buffer), 0,
+                        (sockaddr*)&sender, &senderLen);
 
-    // Fold any remaining carry
-    while (sum >> 16) {
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    }
+closesocket(sock);
 
-    // Take the one's complement
-    return static_cast<uint16_t>(sum ^ 0xFFFF);
-}
 ```
-
 
 ### Transmission Control Protocol (TCP)
 TCP is a connection-oriented transport protocol that provides reliable data transfer between application processes. It has several features:
@@ -132,8 +140,7 @@ packet-beta
     +32: "Application Data (variable length)"
 
 ```
-Note that the last two lines are has flexible length and is not necessary 32 bytes.
-
+The options, padding, and application data fields are variable in length. Their illustrated widths do not represent their actual sizes. The major fields are described below.
 
 | Field | Size | Description |
 |---|---|---|
@@ -149,11 +156,11 @@ Note that the last two lines are has flexible length and is not necessary 32 byt
 
 
 
-### Quick UDP Internet Connection (QUIC)
+### QUIC
 
 QUIC is a modern transport protocol standardized in 2021 that operates on top of UDP. It is designed to provide reliable and secure communication while reducing connection establishment latency and addressing some limitations of TCP. Its key improvements over TCP include:
 
-- Faster connection establishment: Combines the transport and TLS 1.3 handshakes, reducing connection establishment latency from typically 2 RTTs to 1 RTT. Previously connected clients may send data using 0-RTT.
+- Faster connection establishment:  Conventional TCP with TLS 1.3 will consumes 2 RTT. QUIC combines the transport and TLS 1.3 handshakes to reduce connection establishment latency to 1 RTT. Eligible returning clients may transmit application data using 0-RTT.
 - Connection migration: TCP identifies a connection using source and destination IP addresses and port numbers. Consequently, switching from Ethernet to Wi-Fi may require establishing a new connection. QUIC uses connection IDs to maintain connections even when an endpoint's IP address or port changes.
 - Built-in encryption: Integrates TLS 1.3 to encrypt payloads and protect portions of packet headers. Secure communication is the focus of the protocol.
 - Reduced head-of-line blocking: TCP treats transmitted data as a single ordered byte stream, meaning packet loss can delay the delivery of subsequent data. QUIC supports multiple independent streams within a single connection, allowing unaffected streams to continue delivering data even when packet loss occurs in another stream.
@@ -166,18 +173,18 @@ TCP provides reliable, in-order data delivery over an unreliable network, where 
 
 Before exploring the solution, it is useful to understand two fundamental concepts.
 
-The first is the architecture of a reliable data transfer protocol. Both the sender and receiver operate above an unreliable channel while providing reliable data transfer services to the application layer.
+The first concept is the architecture of a reliable data transfer protocol. Both the sender and receiver operate above an unreliable channel, where packets may be corrupted or lost during transmission, while providing reliable data transfer services to the application layer.
 
 
-![alt text](../assets/img/image.png)
+![alt text](../assets/img/image.png){: w="450"}
 
 The second is the finite state machine (FSM), which describes the behavior of both the sender and receiver. Each circle represents a state, while each arrow represents a transition between states. A transition is labeled with the event that triggers it and the actions performed in response to that event.
 
-![alt text](../assets/img/FSM-demo.png)
+![alt text](../assets/img/FSM-demo.png){: w="450"}
 
 
 
-With these concepts in mind, we can examine the evolution of the reliable data transfer (rdt) protocol, starting with an ideal channel and progressively relaxing our assumptions about its reliability. The key mechanisms introduced in each version are summarized below.
+With these concepts in mind, we can examine the evolution of the reliable data transfer (rdt) protocol, starting with an ideal channel and progressively relaxing our assumptions about its reliability. The corresponding finite state machines can be found in computer networking textbooks. When examining these diagrams, readers are encouraged to identify the changes introduced in each version and understand the problems that motivate those changes.
 
 
 * rdt 1.0: Assumes a perfectly reliable underlying channel with no bit errors, packet loss, or packet reordering.
@@ -187,16 +194,15 @@ With these concepts in mind, we can examine the evolution of the reliable data t
 * rdt 2.0(b): ACKs and NAKs themselves may also become corrupted. Therefore, we introduce checksums into acknowledgment packets to detect corruption, such as `make_pkt(ACK, checksum)`.
 
 
+ A problem in rdt 2.0 is that the sender cannot determine whether a data packet was successfully received when the returned ACK or NAK becomes corrupted. If the sender retransmits the packet, the receiver may deliver duplicate data to the application. Sequence numbers are therefore required in the newer protocol.
 
-There are two problems in rdt 2.0. When the data is sent to the application, the ACK returned to the host might be lost. After timeout, the host will send another packet again, but this time the destination don't have any method to differentiate the packets, so the duplicate packets get delivered. 
 
-
-![alt text](../assets/img/rdt2.0(a).png)
+![rdt 2.0 protocol](/assets/img/rdt2-0-a-problem.png){: width="500" }
 
 
 * rdt 2.1: introduce sequence numbers (0 and 1) to distinguish new packets from duplicate packets.
 
-* rdt 2.2: Introduces a NAK-free protocol. Instead of sending NAKs, the receiver sends an ACK for last packet received correctly. The duplicate ACK received will teigger the retransmissions. 
+* rdt 2.2: Introduces a NAK-free protocol. Instead of sending a NAK, the receiver sends an ACK for last packet received correctly. An unexpected or corrupted acknowledgment causes the sender to retransmit its outstanding packet.
 
 
 * rdt 3.0: Handles packet loss by introducing a countdown timer. If the sender does not receive a valid ACK before the timer expires, it retransmits the packet.
@@ -208,15 +214,18 @@ Rdt 3.0 works, but the performance is low. Consider the graph below, and further
 
  
 The transmission time to the link is
+
 $$
 \frac{1500 \times 8}{10^9} = 12 \mu s
 $$
 
 The sender utilization is
+
 $$
 U_{sender} = \frac{L/R}{RTT + L/R} = \frac{0.012}{30 + 0.012} \approx 0.04 \%
 $$
 
+Despite having a 1 Gbps link, the stop-and-wait protocol achieves an effective throughput of only approximately 400 Kbps under these conditions. The sender spends most of its time waiting for acknowledgments rather than transmitting data, motivating the introduction of pipelined protocols.
 Pipelining addresses the low utilization by enabling the sender to transmit multiple packets without waiting for individual acknowlegements.
 
 With N packets, the utilization will be
@@ -234,20 +243,25 @@ rdt 3.0 is also called stop-and-wait protocol. It means that the system will adv
 
 #### sliding window
 
-![GBN Window Description](/assets/img/GBN_window_legend.svg)
-
+![GBN Window Description](/assets/img/GBN_window_legend.svg){: width="800" height="296" }
 The sender maintain two variables:
 * base: the sequence number of the oldest unacknowledged packets
 * newxtseqnum: the sequence number to use for the next new packet
 
 
-The sequence number space can be divided into four regions.
+The sequence number space can be divided into four regions:
 
-Before base: Packet already set & acknowledges
-base ~ nextseqnum - 1: Packet sents but not yet acknoledged
-nextseqnum ~ base + N  - 1: Packet available for transmission but not yet sent
-base + N onwards: Packet that can't be transmitted until window advances
-Suppose that a sequence number field contains k-bit, the number of packets inside the window can be smaller than 2^k - 1.
+| Sequence number range | Description |
+|---|---|
+| Before `base` | Packets that have been sent and acknowledged. |
+| `base` to `nextseqnum - 1` | Packets that have been sent but not yet acknowledged. |
+| `nextseqnum` to `base + N - 1` | Packets that are eligible for transmission but have not yet been sent. |
+| `base + N` onward | Packets that cannot be transmitted until the sending window advances. |
+
+Suppose the sequence number field contains \(k\) bits. The sending window size \(N\) in Go-Back-N must satisfy the following constraint:
+\[
+1 \leq N \leq 2^k-1
+\]
 
 #### Sender behavior
 ![GBN Sender](/assets/img/GBN_Sender.png)
@@ -282,3 +296,22 @@ When an uncorrupted packet with sequence number \(n\) is received within the rec
 The main limitation of GBN is that a timeout triggers the retransmission of all outstanding packets in the sending window, even if some have already reached the receiver. SR addresses this inefficiency by retransmitting only individual packets whose timers expire.
 
 However, SR introduces additional complexity: the sender must maintain a logical timer for each outstanding unacknowledged packet, and the receiver must maintain a buffer for out-of-order packets.
+
+A summary table between GBN and SR is shown as follows.
+
+| Feature | Go-Back-N | Selective Repeat |
+|---|---|---|
+| Acknowledgment | Cumulative | Individual |
+| Receiver window | 1 packet | Multiple packets |
+| Out-of-order buffering | No | Yes |
+| Timer | One for oldest outstanding packet | One logical timer per outstanding packet |
+| Retransmission | All outstanding packets upon timeout | Individual timed-out packets |
+| Maximum window size | $2^k-1$ | $2^{k-1}$ |
+
+
+### Conclusion
+In this article, we have explored the services provided by the transport layer, the mechanisms of multiplexing and demultiplexing, and the characteristics of UDP, TCP, and QUIC. We have also examined the progressive development of reliable data transfer protocols. To address the performance limitations of the stop-and-wait protocol, we introduced two pipelined protocols: Go-Back-N and Selective Repeat.
+
+Although TCP does not directly implement either Go-Back-N or Selective Repeat, it incorporates many of the mechanisms discussed in this article, including sliding windows, cumulative acknowledgments, sequence numbers, retransmission timers, and selective acknowledgment. TCP further employs adaptive timeout estimation, flow control, and congestion control to accommodate changing network conditions.
+
+Understanding these fundamental mechanisms provides a foundation for exploring the mechanism of TCP in greater depth.
