@@ -35,9 +35,9 @@ An established TCP connection is identified by a 4-tuple consisting of the sourc
 ## Common Transport Layer Services
 
 ### User Datagram Protocol (UDP)
-UDP was standardized in 1980 and is characterized by its simple design and minimal overhead. Its key feature include:
+UDP was standardized in 1980 and is characterized by its simple design and minimal overhead. Its key features include:
 - Best Effort service: UDP does not guarantee packet delivery, ordering, or protection against duplication.
-- Connecitonless communication: No transport-layer handshake is required between the sender and receiver. Each datagram is handled independently.
+- Connectionless communication: No transport-layer handshake is required between the sender and receiver. Each datagram is handled independently.
 
 UDP is commonly used by applications that prioritize low latency or require greater control over their transport behavior. Examples include real-time multimedia streaming and online gaming. Protocols that commonly use UDP include DNS, DHCP, and SNMP.
 
@@ -56,7 +56,7 @@ packet-beta
 
 
 
-The checksum is used to detect errors in transmitted segments. At the sender, the input is divided into 16-bit words and padded with zeros to a 2-byte boundary if necessary. All words are then added together using one's complement arithmetic, in which any overflow carry is wrapped back to the least significant bit. The resulting sum is XORed with 0xFFFF and placed in the UDP checksum field.
+The checksum is used to detect errors in transmitted datagrams. At the sender, the UDP header (with the checksum field initially set to zero), payload, and IP pseudo-header are divided into 16-bit words, with zero padding added if necessary. All words are then added together using one's complement arithmetic, in which any overflow carry is wrapped back to the least significant bit. The resulting sum is XORed with 0xFFFF and placed in the UDP checksum field.
 
 At the receiver, the same summation is performed, including the received checksum. If the resulting sum is 0xFFFF, no error is detected. This follows from the property that a 16-bit integer added to its one's complement equals 0xFFFF. 
 
@@ -68,7 +68,10 @@ The XOR operation flips every bit of the original 16-bit value. Therefore, addin
 
 
 #### Creating UDP Socket
-The following example demonstrates how to create and use a UDP socket using the Windows Sockets API (Winsock). The workflow consists of the following steps:
+The following example demonstrates how to create and use a UDP socket using the Windows Sockets API (Winsock). Note that WSAStartup() and error handling are omitted for readability.
+
+
+The workflow consists of the following steps:
 - Socket creation: The socket() function creates a socket with three parameters: AF_INET specifies the IPv4 address family, SOCK_DGRAM specifies a datagram-oriented socket, and IPPROTO_UDP specifies UDP as the transport protocol.
 - Local endpoint configuration: Initializes a sockaddr_in structure containing the local IPv4 address and port number.
 - Socket binding: The bind() function associates the socket with the specified local endpoint. Explicit binding is optional for a UDP client, as the operating system can automatically assign a local endpoint.
@@ -160,7 +163,7 @@ The options, padding, and application data fields are variable in length. Their 
 
 QUIC is a modern transport protocol standardized in 2021 that operates on top of UDP. It is designed to provide reliable and secure communication while reducing connection establishment latency and addressing some limitations of TCP. Its key improvements over TCP include:
 
-- Faster connection establishment:  Conventional TCP with TLS 1.3 will consumes 2 RTT. QUIC combines the transport and TLS 1.3 handshakes to reduce connection establishment latency to 1 RTT. Eligible returning clients may transmit application data using 0-RTT.
+- Faster connection establishment:  Conventional TCP with TLS 1.3 typically requires two RTTs to establish a secure connection. QUIC combines the transport and TLS 1.3 handshakes to reduce connection establishment latency to 1 RTT. Eligible returning clients may transmit application data using 0-RTT.
 - Connection migration: TCP identifies a connection using source and destination IP addresses and port numbers. Consequently, switching from Ethernet to Wi-Fi may require establishing a new connection. QUIC uses connection IDs to maintain connections even when an endpoint's IP address or port changes.
 - Built-in encryption: Integrates TLS 1.3 to encrypt payloads and protect portions of packet headers. Secure communication is the focus of the protocol.
 - Reduced head-of-line blocking: TCP treats transmitted data as a single ordered byte stream, meaning packet loss can delay the delivery of subsequent data. QUIC supports multiple independent streams within a single connection, allowing unaffected streams to continue delivering data even when packet loss occurs in another stream.
@@ -210,7 +213,7 @@ With these concepts in mind, we can examine the evolution of the reliable data t
 Through this progression, we can identify several fundamental mechanisms of reliable transport that are also employed by TCP: checksums, acknowledgments, sequence numbers, retransmissions, and timers.
 
 Rdt 3.0 works, but the performance is low. Consider the graph below, and further assume the following network parameters: link transmission rate 1 Gbps, packet size 1500 bytes, and RTT 30 ms.
-![Sender utilization in rdt 3.0](/assets/img/rdt3-utilization.svg)
+![Sender utilization in rdt 3.0](/assets/img/rdt3-utilization.svg){: width="500" height="412" }
 
  
 The transmission time to the link is
@@ -234,19 +237,19 @@ $$
 U_{sender} = min(1,\frac{ N \cdot L/R}{RTT + L/R}) 
 $$
 
-## Pipelining Protocol
+## Pipelined Protocol
 
 
-### Go Back N (GBN)
+### Go-Back-N (GBN)
 
 rdt 3.0 is also called stop-and-wait protocol. It means that the system will advance only if the acknowledgement is received. GBN improves on this by allowing multiple packets to be in flight simultaneously.
 
 #### sliding window
 
 ![GBN Window Description](/assets/img/GBN_window_legend.svg){: width="800" height="296" }
-The sender maintain two variables:
+The sender maintains two variables:
 * base: the sequence number of the oldest unacknowledged packets
-* newxtseqnum: the sequence number to use for the next new packet
+* nextseqnum: the sequence number to use for the next new packet
 
 
 The sequence number space can be divided into four regions:
@@ -259,9 +262,9 @@ The sequence number space can be divided into four regions:
 | `base + N` onward | Packets that cannot be transmitted until the sending window advances. |
 
 Suppose the sequence number field contains \(k\) bits. The sending window size \(N\) in Go-Back-N must satisfy the following constraint:
-\[
-1 \leq N \leq 2^k-1
-\]
+$$
+1 \leq N \leq 2^k - 1
+$$
 
 #### Sender behavior
 ![GBN Sender](/assets/img/GBN_Sender.png)
