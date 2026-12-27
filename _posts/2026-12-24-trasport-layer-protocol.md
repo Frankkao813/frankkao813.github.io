@@ -2,7 +2,7 @@
 title: "Computer Networking: Tranport Layer Protocols"
 date: 2026-12-24 00:00:00 +0800
 categories: [Engineering, Computer Networking]
-tags: [application-layer, http, dns, network-protocols]
+tags: [transport-layer, tcp, udp, quic, reliable-data-transfer, network-protocols]
 pin: true
 math: true
 mermaid: true
