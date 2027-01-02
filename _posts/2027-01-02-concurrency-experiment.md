@@ -158,7 +158,7 @@ By inserting elements at the left end and removing them from the right end, we c
 
 
 #### Sets
-4. Sets
+
 
 Redis sets store unique elements without maintaining a particular order.
 
@@ -178,7 +178,7 @@ The second "SADD" operation does not insert a duplicate element. Sets are theref
 
 
 
-### Folder Structure and Setup
+## Folder Structure and Setup
 
 The project is as follows
 
@@ -197,11 +197,17 @@ writing_system_redis/
 
 ```
 
-Before running the software, one needs to install docker desktop (Windows).
+Before running the software, one needs to install docker desktop (Windows) and install the dependencies in requirements.txt in a virtual environment.
+
+```
+virtualenv redis-trial
+pip install -r requirements.txt
+```
+
 
 ## How a website check travels through Redis and Celery
 
-![alt text](/assets/concurrency-exp/redis-celery-architecture.png){: w="500"}
+![Redis and Celery Interaction](/assets/concurrency-exp/redis-celery-architecture.png)
 When the producer submits a batch of 100 URLs, Celery creates 100 independent health check tasks and a callback task responsible for aggregating their results. Redis database 0 maintains the `website_health` task queue, while database 1 stores the task results. The below image summarizes the interaction.
 
 
@@ -351,7 +357,8 @@ By decoupling task submission from task execution, Redis and Celery allow the ap
 
 
 
-### Experiment Result and Discussion
+## Experiment Result and Discussion
+Table 1 and 2 shows the execution time, standard deviation, throughput and speedup comparison between two modes.
 
 **Table 1. Execution time comparison**
 
@@ -364,6 +371,7 @@ By decoupling task submission from task execution, Redis and Celery allow the ap
 | 16          | **2.38 ± 0.37**   | 2.96 ± 0.64        | Multithreaded         |
 | 32          | **1.71 ± 0.06**   | 2.56 ± 0.49        | Multithreaded         |
 
+
 **Table 2. Throughput and speedup comparison**
 
 | Concurrency | MT Throughput (URLs/s) | R+C Throughput (URLs/s) | MT Speedup | R+C Speedup |
@@ -374,6 +382,7 @@ By decoupling task submission from task execution, Redis and Celery allow the ap
 | 8           | **26.69**              | 20.60                   | **8.50×**  | 6.39×       |
 | 16          | **42.75**              | 34.81                   | **13.50×** | 10.86×      |
 | 32          | **58.60**              | 40.23                   | **18.82×** | 12.56×      |
+
 MT = Multithreaded, R+C = Redis + Celery. Bold values indicate better observed performance.
 
 
